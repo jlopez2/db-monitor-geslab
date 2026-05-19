@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DB Performance Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-gauges@2.1.7/gauge.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-white flex items-center justify-center min-h-screen font-sans">
+    <div class="max-w-2xl mx-auto text-center p-8">
+        <h1 class="text-6xl font-bold mb-4 text-emerald-400 tracking-tighter">🚀 DB PERFORMANCE</h1>
+        <p class="text-emerald-300 mb-12 text-xl">Real-time web server → database connection speed</p>
+        
+        <div class="mb-12">
+            <canvas id="speedometer" width="420" height="420"></canvas>
+        </div>
+        
+        <p id="latency-text" class="text-4xl font-mono mb-12 text-white">Latency: -- ms</p>
+        
+        <button onclick="triggerWhoa()" 
+                class="px-16 py-8 bg-red-600 hover:bg-red-700 active:scale-95 text-6xl font-black rounded-3xl shadow-2xl transition-all">
+            WHOA
+        </button>
+        
+        <p class="mt-8 text-zinc-400 text-sm">Push WHOA to simulate slow database connections</p>
+    </div>
+
+    <script>
+        let gauge;
+        function initGauge() {
+            gauge = new RadialGauge({
+                renderTo: 'speedometer',
+                width: 420,
+                height: 420,
+                units: 'ms',
+                minValue: 0,
+                maxValue: 1000,
+                majorTicks: ['0','200','400','600','800','1000'],
+                minorTicks: 10,
+                strokeTicks: true,
+                highlights: [
+                    {from: 0, to: 150, color: 'rgba(0, 255, 0, .8)'},
+                    {from: 150, to: 400, color: 'rgba(255, 220, 0, .8)'},
+                    {from: 400, to: 1000, color: 'rgba(255, 60, 60, .8)'}
+                ],
+                colorPlate: '#1f2937',
+                borderShadowWidth: 0,
+                borders: false,
+                needleType: 'arrow',
+                needleWidth: 5,
+                needleCircleSize: 12,
+                animationDuration: 600,
+                animationRule: 'bounce'
+            }).draw();
+        }
+
+        function updateGauge(latency) {
+            if (gauge) gauge.value = Math.min(latency, 1000);
+            document.getElementById('latency-text').innerHTML = `Latency: <span class="text-emerald-400">${latency.toFixed(0)}</span> ms`;
+        }
+
+        async function fetchLatency() {
+            try {
+                const res = await fetch('/api/latency');
+                const data = await res.json();
+                updateGauge(data.latency);
+            } catch (e) {
+                updateGauge(9999);
+            }
+        }
+
+        async function triggerWhoa() {
+            try {
+                await fetch('/api/whoa', { method: 'POST' });
+                alert('🔥 WHOA activated! Database is now slow.\n\nCheck the speedometer and server logs!');
+            } catch (e) { console.error(e); }
+        }
+
+        window.onload = () => {
+            initGauge();
+            setInterval(fetchLatency, 800);   // real-time updates
+            fetchLatency();                   // initial fetch
+        };
+    </script>
+</body>
+</html>
